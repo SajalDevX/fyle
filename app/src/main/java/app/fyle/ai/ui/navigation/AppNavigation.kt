@@ -7,6 +7,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
+import app.fyle.ai.ui.browser.BrowserScreen
+import app.fyle.ai.ui.home.HomeScreen
+import app.fyle.ai.ui.onboarding.OnboardingUiEvent
+import app.fyle.ai.ui.onboarding.OnboardingViewModel
+import app.fyle.ai.ui.onboarding.screens.PermissionsScreen
+import app.fyle.ai.ui.onboarding.screens.StorageSetupScreen
+import app.fyle.ai.ui.onboarding.screens.WelcomeScreen
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun AppNavigation(
@@ -22,23 +30,20 @@ fun AppNavigation(
             startDestination = OnboardingRoute.Welcome
         ) {
             composable<OnboardingRoute.Welcome> {
-                app.fyle.ai.ui.onboarding.screens.WelcomeScreen(
+                WelcomeScreen(
                     onContinue = { navController.navigate(OnboardingRoute.Permissions) }
                 )
             }
             composable<OnboardingRoute.Permissions> {
-                app.fyle.ai.ui.onboarding.screens.PermissionsScreen(
-                    onGrant = { navController.navigate(OnboardingRoute.StorageSetup) }
+                PermissionsScreen(
+                    onNext = { navController.navigate(OnboardingRoute.StorageSetup) }
                 )
             }
             composable<OnboardingRoute.StorageSetup> {
-                val onboardingViewModel: app.fyle.ai.ui.onboarding.OnboardingViewModel = org.koin.androidx.compose.koinViewModel()
-                app.fyle.ai.ui.onboarding.screens.StorageSetupScreen(
-                    onGrant = { uri, name ->
-                        onboardingViewModel.handleAction(app.fyle.ai.ui.onboarding.OnboardingUiEvent.GrantStorage(uri, name))
-                    },
+                val onboardingViewModel: OnboardingViewModel = koinViewModel()
+                StorageSetupScreen(
                     onFinish = {
-                        onboardingViewModel.handleAction(app.fyle.ai.ui.onboarding.OnboardingUiEvent.FinishOnboarding)
+                        onboardingViewModel.handleAction(OnboardingUiEvent.FinishOnboarding)
                         navController.navigate(NavGraph.Main) {
                             popUpTo(NavGraph.Onboarding) { inclusive = true }
                         }
@@ -52,22 +57,24 @@ fun AppNavigation(
             startDestination = MainRoute.Home
         ) {
             composable<MainRoute.Home> {
-                app.fyle.ai.ui.home.HomeScreen(
+                HomeScreen(
                     onCategoryClick = { category ->
-                        navController.navigate(MainRoute.Search) // Placeholder: Search with filter
+                        navController.navigate(MainRoute.Search)
                     },
                     onStorageClick = { volume ->
-                        navController.navigate(MainRoute.Browser(volume.rootUri?.toString()))
+                        // volume.id for internal is "internal"
+                        val path = if (volume.isInternal) null else volume.id
+                        navController.navigate(MainRoute.Browser(path))
                     }
                 )
             }
             composable<MainRoute.Browser> { backStackEntry ->
                 val route = backStackEntry.toRoute<MainRoute.Browser>()
-                app.fyle.ai.ui.browser.BrowserScreen(
+                BrowserScreen(
                     treeUri = route.treeUri,
                     onNavigateBack = { navController.navigateUp() },
                     onFolderClick = { folder ->
-                        navController.navigate(MainRoute.Browser(folder.uri.toString()))
+                        navController.navigate(MainRoute.Browser(folder.id))
                     },
                     onFileClick = { file ->
                         // Placeholder for file opening

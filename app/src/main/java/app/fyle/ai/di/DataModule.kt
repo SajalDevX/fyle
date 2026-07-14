@@ -2,6 +2,7 @@ package app.fyle.ai.di
 
 import androidx.room.Room
 import app.fyle.ai.data.datasource.saf.SafDataSource
+import app.fyle.ai.data.datasource.local.LocalFileDataSource
 import app.fyle.ai.data.db.FyleDatabase
 import app.fyle.ai.data.repository.DefaultFileRepository
 import app.fyle.ai.data.repository.DefaultStorageRepository
@@ -33,10 +34,11 @@ val dataModule = module {
 
     // Data Sources
     single { SafDataSource(androidContext(), get(named("io"))) }
+    single { LocalFileDataSource(get(named("io"))) }
 
     // Repositories
     single { OnboardingRepository(androidContext()) }
     single<StorageRepository> { DefaultStorageRepository(androidContext(), get()) }
-    single<FileRepository> { DefaultFileRepository(get()) }
+    single<FileRepository> { DefaultFileRepository(get(), get()) }
     single<FileOperationRepository> { WorkManagerFileOperationRepository(androidContext()) }
 }

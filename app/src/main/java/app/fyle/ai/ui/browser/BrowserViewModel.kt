@@ -23,17 +23,13 @@ class BrowserViewModel(
     private val _uiState = MutableStateFlow(BrowserUiState())
     val uiState = _uiState.asStateFlow()
 
-    fun loadDirectory(uriString: String?) {
-        if (uriString == null) {
-            _uiState.update { it.copy(error = "Invalid path", isLoading = false) }
-            return
-        }
+    fun loadDirectory(path: String?) {
+        val finalPath = path ?: android.os.Environment.getExternalStorageDirectory().absolutePath
         
-        val uri = uriString.toUri()
-        _uiState.update { it.copy(isLoading = true, currentPath = uriString, selection = emptySet()) }
+        _uiState.update { it.copy(isLoading = true, currentPath = finalPath, selection = emptySet()) }
         viewModelScope.launch {
             try {
-                val files = fileRepository.listDirectory(uri)
+                val files = fileRepository.listDirectory(finalPath)
                 _uiState.update { it.copy(files = files, isLoading = false) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = e.message, isLoading = false) }
